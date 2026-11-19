@@ -20,7 +20,7 @@ and archived on [PyPi](https://pypi.org/project/PySASF/). This package is free a
 
 ## Installation
 
-Install from [PyPI]([https://pypi.org/project/PySASF/) by typing the following command line in a terminal
+Install from [PyPI](https://pypi.org/project/PySASF/) by typing the following command line in a terminal
 
     $ pip install PySASF
 
@@ -31,17 +31,17 @@ and install it using the following command line in the directory where the file 
     $ pip3  install pysasf-0.0.5.tar.gz
 
 
-You can download a Python script for testing from [here](https://github.com/tiagoburiol/PySASF/blob/main/tests/cm.py). You need to download the data () file from  [here](https://github.com/tiagoburiol/PySASF/blob/main/data/arvorezinha_database.xlsx) and store it in a folder named `data` in the same directory as the script. Then you can run it using the terminal command:
+You can download a Python script for testing from [here](https://github.com/tiagoburiol/PySASF/blob/main/tests/cm.py). You need to download the data file from [here](https://github.com/tiagoburiol/PySASF/blob/main/data/arvorezinha_database.xlsx) and store it in a folder named `data` in the same directory as the script. Then you can run it using the terminal command:
 
 
     $ python3 cm.py
 
 
-This script run a command terminal version of the example of usage 
- [quick start](https://github.com/tiagoburiol/PySASF/blob/main/notebooks/quick_start.ipynb) notebook.
+This script runs a terminal version of the example of usage in the
+[quick start](https://github.com/tiagoburiol/PySASF/blob/main/notebooks/quick_start.ipynb) notebook.
 
 
-Alternatively you can download the full project sources [here](https://github.com/tiagoburiol/PySASF/archive/refs/heads/main.zip), unzip and go to notebooks directory. Open `quick_star.ipynb` using [Jupyter Notebook](https://jupyter.org/) or [Jupyter Lab](https://jupyter.org/).
+Alternatively you can download the full project sources [here](https://github.com/tiagoburiol/PySASF/archive/refs/heads/main.zip), unzip and go to notebooks directory. Open `quick_start.ipynb` using [Jupyter Notebook](https://jupyter.org/) or [Jupyter Lab](https://jupyter.org/).
 
 If you receive a `No module named 'pysasf'` error message, try including the following lines in the beginning of your notebook:
 
@@ -53,7 +53,7 @@ sys.path.append('/your_path_to/PySASF-main')
 Replace `your_path_to` with the path to the directory where PySASF-main was extracted.
 
 
-You will needs [NumPy](https://numpy.org/), [Scipy](https://scipy.org/), [MatplotLib](https://matplotlib.org/) and [Pandas](https://pandas.pydata.org/)  instaled. All dependencies can be satisfied by an [Anaconda](https://anaconda.org/) installation.
+You will need [NumPy](https://numpy.org/), [Scipy](https://scipy.org/), [MatplotLib](https://matplotlib.org/) and [Pandas](https://pandas.pydata.org/) installed. All dependencies can be satisfied by an [Anaconda](https://anaconda.org/) installation.
 
 ## Example of usage
 
@@ -61,17 +61,26 @@ You will needs [NumPy](https://numpy.org/), [Scipy](https://scipy.org/), [Matplo
 
 ### 1. Uploading data
 
-A good starting point is to import the `BasinData` object class to store data from a basin's sediment sources. An instance of BasinData should be created, and the data should be loaded from a file. It is common to store data files in the 'data' directory one level above. The import and creation of an instance of `BasinData` are shown below.
+A good starting point is to import the `BasinData` class, which stores the data of a basin's sediment sources. Create an instance of `BasinData` and load the data from a file. Here the data files are kept in the `data` directory one level above the notebooks. The import and the creation of a `BasinData` instance are shown below.
 
 
 ```python
-# If you don't have PySASF instaled, you need set the directory:
+# If you don't have PySASF installed, add the project root to the path:
 import sys
-sys.path.append('/home/tiagoburiol/PySASF')
+sys.path.append('..')
 ```
 
 ```python
 from pysasf.basindata import BasinData
+```
+
+The subsampling routines draw samples at random. A fixed seed is set below so that the results shown here can be reproduced exactly.
+
+```python
+# Fixed seed for reproducible results.
+# Remove (or comment out) the line below to get a different random sampling on each run.
+import numpy as np
+np.random.seed(42)
 ```
 
 ```python
@@ -141,7 +150,6 @@ arvorezinha.infos()
     </tr>
   </tbody>
 </table>
-</div>
 
 
 
@@ -206,7 +214,6 @@ arvorezinha.means()
     </tr>
   </tbody>
 </table>
-</div>
 
 
 
@@ -272,7 +279,6 @@ arvorezinha.std()
     </tr>
   </tbody>
 </table>
-</div>
 
 
 
@@ -287,10 +293,9 @@ First, we need to import the `clarkeminella` analysis module. We will refer to i
 import pysasf.clarkeminella as cm
 ```
 
-Now we will calculate and save in a file all the possible combinations of proportions contributed by the sediment sources. The routine  `calculate_and_save_all_proportions()` will create two files: one for all possible combinations for each sample in the database, saving their indexes, and another file for the corresponding proportions. The default method for calculation is ordinary least squares. Other methods can be chosen using `arvorezinha.set_solver_option(option)`. 
+Now we will calculate all the possible combinations of proportions contributed by the sediment sources and save them to files. The routine `calculate_and_save_all_proportions()` creates two files: one with the indexes of all possible sample combinations in the database, and another with the corresponding proportions. The default calculation method is ordinary least squares; other methods can be chosen with `arvorezinha.set_solver_option(option)`.
 
-
-To set your output folder using `arvorezinha.set_output_folder(path='/yourpath/folder')`
+To set your output folder, use `arvorezinha.set_output_folder(path='/yourpath/folder')`.
 
 
 ```python
@@ -306,17 +311,17 @@ arvorezinha.set_output_folder('../output')
 arvorezinha.calculate_and_save_all_proportions(load=False)
 ```
 
-    Done! Time processing: 1.893726110458374
+    Done! Time processing: 1.9841647148132324
     Total combinations: 38880 , shape of proportions: (38880, 3)
-    Saving combinations indexes in: ../output/C9E9L20Y24_combstxt
-    Saving proportions calculated in: ../output/C9E9L20Y24_propstxt
-    Feasebles boolean array is sabed in: ../output/C9E9L20Y24_feastxt
-    Time for save files: 0.2960786819458008
+    Saving combinations indexes in: ../output/C9E9L20Y24_combs.txt
+    Saving proportions calculated in: ../output/C9E9L20Y24_props.txt
+    Feasebles boolean array is saded in: ../output/C9E9L20Y24_feas.txt
+    Time for save files: 0.18823671340942383
 
 
-If you want to store the proportions solutions and the combination indexes, you can choose `load=True`(is the defoult option) when call the rotine above. The proportions solutions and the combination indexes wil be  stored on `BasinData`object class.
+If you want to keep the proportion solutions and the combination indexes in memory, use `load=True` (the default option) when calling the routine above. They will then be stored in the `BasinData` object.
 
-For read the files created and load proportions solutions and the combination indexes we can use the `load_combs_and_props_from_files(combs_file, props_file)` function. A example is showed below.
+To read the created files and load the proportion solutions and combination indexes, use the `load_combs_and_props_from_files(combs_file, props_file)` function, as shown below.
 
 
 ```python
@@ -354,20 +359,20 @@ display(combs, Ps)
            [-0.0679, -0.138 ,  1.206 ]])
 
 
-The Clarke and Minella's criterion for considering a feasible solution is that the proportion P1 and P2 contributed by each source is less than 1 and greater than 0. We can extract the feaseble solutions usin a function `cm_feasebles` of `clarckeminella` analysis module. This is showed below.
+Clarke and Minella's criterion for a feasible solution is that the proportion contributed by each source is greater than 0 and less than 1. The feasible solutions are flagged by the boolean array `arvorezinha.feas`, as shown below.
 
 
 ```python
-Pfea = cm.cm_feasebles(Ps)
+Pfea = Ps[arvorezinha.feas]
 print("The total number of feasible solution is:", len(Pfea))
 ```
 
     The total number of feasible solution is: 8132
 
 
-A confidence region can be calculated in 2 dimentions using the $95 \%$ points closest to the feaseble proportions average using Mahalanobis's distances until the mean of feaseble proportions. A more detailed explanation can be can be obtained in the Clarke and Minella's paper.
+A confidence region can be calculated in 2 dimensions by keeping the 95% of feasible proportions closest to their mean, measured by the Mahalanobis distance. A more detailed explanation can be found in Clarke and Minella's paper.
 
-The `stat` module  implement a function for get a confidence region, as can be seen in the example below.
+The `stats` module implements a function to get a confidence region, as shown in the example below.
 
 
 ```python
@@ -383,7 +388,7 @@ print("The total number of points in 95% confidence region is:", len(Pcr))
     The total number of points in 95% confidence region is: 7725
 
 
-Lets draw the confidence region usin the `draw_hull(pts)` function from `plots`module.
+Let's draw the confidence region using the `draw_hull(pts)` function from the `plots` module.
 
 
 ```python
@@ -400,45 +405,42 @@ plots.draw_hull(Pcr, title = 'Confidence region')
     
 
 
-To randomly take a subset of the solutions, with a sample size of 4 for source L, for example, we can do as shown below.
+To randomly take a subset of the solutions, with a sample size of 4 for source Y, for example, we can do as shown below.
 
 
 ```python
-from pysasf import stats
+n = 4
+combs, Ps = stats.randon_props_subsamples(arvorezinha, 'Y', n)
+print("Subset Ps of size:", Ps.shape[0])
 ```
 
-
-```python
-combs,Ps = stats.randon_props_subsamples(arvorezinha, 'Y', 4)
-print ("Suconjunto Ps de tamanho:", Ps.shape[0])
-```
-
-    Suconjunto Ps de tamanho: 6480
+    Subset Ps of size: 6480
 
 
-To make the plot of the points and the 95% confidence region and save it to a file, we proceed as follows:
+To plot the points of the 95% confidence region for this subset and save the figure to a file, we proceed as follows:
 
 
 ```python
-P_cr = cm.cm_feasebles(Ps)
+P_feas = arvorezinha.get_feasebles(Ps)
+P_cr = stats.confidence_region(P_feas, space_dist='mahalanobis2d')
 ```
 
 
 ```python
 plots.draw_hull(P_cr, savefig = True, path=arvorezinha.output_folder,
-                title = 'Confidence region 95% whith Y size = 2')
+                title = f'Confidence region 95% with Y size = {n}')
 ```
 
     Plot figure saved in: ../output/convex_hull.png
 
 
-A figure will be saved in the output folder. If we want to create several plots with a sequence of reductions in the number of samples for a given source, we can proceed as follows.
+A figure will be saved in the output folder. To create several plots for a sequence of reductions in the number of samples of a given source, we can proceed as follows.
 
 
 ```python
 for n in [2,4,8,12,16,20,24]:
     combs,Ps = stats.randon_props_subsamples(arvorezinha, 'Y', n)
-    P_feas = cm.cm_feasebles(Ps)
+    P_feas = arvorezinha.get_feasebles(Ps)
     P_cr = stats.confidence_region(P_feas,space_dist='mahalanobis2d')
     name = 'confidence_region_Y'+str(n)
     ax = plots.draw_hull(P_cr, savefig = True, 
@@ -463,29 +465,25 @@ for n in [2,4,8,12,16,20,24]:
     Saving figure named: confidence_region_Y24
 
 
-The figure below shows an example of three images generated in the loop above. The images correspond to the confidence regions for random subsamples with numbers of elements Y with sizes 2, 8, and 20.
+The figure below shows an example of three images generated in the loop above. The images correspond to the confidence regions for random subsamples of Y with sizes 2, 8, and 20.
 
 ![png](https://github.com/tiagoburiol/PySASF/blob/main/images/regions_small.png?raw=true)
 
 
 ### 3. Processing data from reductions and repetitions 
 
-As a result of Clarke and Minella's article presents 
-table and graphs of average values ​​for 50 repetitions taking
-subsamples of different sizes drawn from each sample set.
-A 95% confidence regions are calculated for each sample reduction and the proportions $P_1$ and $P_2$,
-along with the standard deviations is calculated.
+Clarke and Minella's article presents tables and graphs of average values for 50 repetitions, taking subsamples of different sizes drawn from each sample set. For each sample reduction, the 95% confidence regions are calculated, along with the mean proportions $P_1$ and $P_2$ and their standard deviations.
 
-De full analysis can be repreduced and customized usin the routine `run_repetitions_and_reduction (basindata, source_key, list_of_reductions,repetitions=50)`. The results is saved in a `csv`file an can be stored and load later. A example is showed below.
+The full analysis can be reproduced and customized using the routine `run_repetitions_and_reduction(basindata, source_key, list_of_reductions, repetitions=50)`. The results are saved in a `csv` file, which can be loaded later. An example is shown below.
 
 
 ```python
-cm.run_repetitions_and_reduction (arvorezinha, 'L',[2,4,8,12,16,20,])
+reductions_L = [2,4,8,12,16,20]
+cm.run_repetitions_and_reduction(arvorezinha, 'L', reductions_L)
 ```
 
-    Time for all runs: 7.855192184448242
-    Saving in C9E9L20Y24_L-2-4-8-12-16-20.csv
-
+    Time for all runs: 5.575263977050781
+    Saving in ../output/C9E9L20Y24_L-2-4-8-12-16-20.csv
 
 <table border="1" class="dataframe">
   <thead>
@@ -506,62 +504,62 @@ cm.run_repetitions_and_reduction (arvorezinha, 'L',[2,4,8,12,16,20,])
     <tr>
       <th>0</th>
       <td>2</td>
-      <td>13.6022</td>
-      <td>0.3463</td>
-      <td>0.0471</td>
-      <td>162</td>
-      <td>859</td>
-      <td>0.371663</td>
-      <td>0.278888</td>
-      <td>0.349450</td>
+      <td>12.0827</td>
+      <td>0.3531</td>
+      <td>0.0427</td>
+      <td>3888</td>
+      <td>808</td>
+      <td>0.333465</td>
+      <td>0.242735</td>
+      <td>0.423799</td>
     </tr>
     <tr>
       <th>1</th>
       <td>4</td>
-      <td>7.5992</td>
-      <td>0.3814</td>
-      <td>0.0290</td>
-      <td>324</td>
-      <td>1527</td>
-      <td>0.308342</td>
-      <td>0.235412</td>
-      <td>0.456241</td>
+      <td>7.4254</td>
+      <td>0.3846</td>
+      <td>0.0286</td>
+      <td>7776</td>
+      <td>1649</td>
+      <td>0.340765</td>
+      <td>0.250231</td>
+      <td>0.409004</td>
     </tr>
     <tr>
       <th>2</th>
       <td>8</td>
-      <td>4.0347</td>
-      <td>0.3928</td>
-      <td>0.0158</td>
-      <td>648</td>
-      <td>2821</td>
-      <td>0.369675</td>
-      <td>0.266656</td>
-      <td>0.363668</td>
+      <td>3.3650</td>
+      <td>0.3955</td>
+      <td>0.0133</td>
+      <td>15552</td>
+      <td>3232</td>
+      <td>0.341881</td>
+      <td>0.246241</td>
+      <td>0.411877</td>
     </tr>
     <tr>
       <th>3</th>
       <td>12</td>
-      <td>2.3799</td>
-      <td>0.4001</td>
-      <td>0.0095</td>
-      <td>972</td>
-      <td>4713</td>
-      <td>0.334568</td>
-      <td>0.230881</td>
-      <td>0.434550</td>
+      <td>2.3397</td>
+      <td>0.3988</td>
+      <td>0.0093</td>
+      <td>23328</td>
+      <td>4913</td>
+      <td>0.338964</td>
+      <td>0.244767</td>
+      <td>0.416267</td>
     </tr>
     <tr>
       <th>4</th>
       <td>16</td>
-      <td>1.2213</td>
+      <td>1.2862</td>
       <td>0.4010</td>
-      <td>0.0049</td>
-      <td>1296</td>
-      <td>6539</td>
-      <td>0.337595</td>
-      <td>0.243510</td>
-      <td>0.418894</td>
+      <td>0.0052</td>
+      <td>31104</td>
+      <td>6530</td>
+      <td>0.338946</td>
+      <td>0.245149</td>
+      <td>0.415905</td>
     </tr>
     <tr>
       <th>5</th>
@@ -569,7 +567,7 @@ cm.run_repetitions_and_reduction (arvorezinha, 'L',[2,4,8,12,16,20,])
       <td>0.0000</td>
       <td>0.4024</td>
       <td>0.0000</td>
-      <td>1620</td>
+      <td>38880</td>
       <td>8132</td>
       <td>0.339917</td>
       <td>0.245394</td>
@@ -577,18 +575,14 @@ cm.run_repetitions_and_reduction (arvorezinha, 'L',[2,4,8,12,16,20,])
     </tr>
   </tbody>
 </table>
-</div>
-
-
-
 
 ```python
-cm.run_repetitions_and_reduction (arvorezinha, 'Y',[2,4,8,12,16,20,24])
+reductions_Y = [2,4,8,12,16,20,24]
+cm.run_repetitions_and_reduction(arvorezinha, 'Y', reductions_Y)
 ```
 
-    Time for all runs: 8.775497436523438
-    Saving in C9E9L20Y24_Y-2-4-8-12-16-20-24.csv
-
+    Time for all runs: 6.735484600067139
+    Saving in ../output/C9E9L20Y24_Y-2-4-8-12-16-20-24.csv
 
 <table border="1" class="dataframe">
   <thead>
@@ -609,74 +603,74 @@ cm.run_repetitions_and_reduction (arvorezinha, 'Y',[2,4,8,12,16,20,24])
     <tr>
       <th>0</th>
       <td>2</td>
-      <td>15.1352</td>
-      <td>0.3603</td>
-      <td>0.0545</td>
+      <td>12.0436</td>
+      <td>0.3512</td>
+      <td>0.0423</td>
       <td>3240</td>
-      <td>473</td>
-      <td>0.353225</td>
-      <td>0.244306</td>
-      <td>0.402471</td>
+      <td>685</td>
+      <td>0.325637</td>
+      <td>0.252323</td>
+      <td>0.422040</td>
     </tr>
     <tr>
       <th>1</th>
       <td>4</td>
-      <td>8.1691</td>
-      <td>0.3817</td>
-      <td>0.0312</td>
+      <td>6.7030</td>
+      <td>0.3873</td>
+      <td>0.0260</td>
       <td>6480</td>
-      <td>2119</td>
-      <td>0.403431</td>
-      <td>0.203006</td>
-      <td>0.393560</td>
+      <td>1342</td>
+      <td>0.343881</td>
+      <td>0.253648</td>
+      <td>0.402470</td>
     </tr>
     <tr>
       <th>2</th>
       <td>8</td>
-      <td>3.5203</td>
-      <td>0.3949</td>
-      <td>0.0139</td>
+      <td>3.9248</td>
+      <td>0.3947</td>
+      <td>0.0155</td>
       <td>12960</td>
-      <td>3584</td>
-      <td>0.351959</td>
-      <td>0.223128</td>
-      <td>0.424913</td>
+      <td>2681</td>
+      <td>0.347318</td>
+      <td>0.244009</td>
+      <td>0.408672</td>
     </tr>
     <tr>
       <th>3</th>
       <td>12</td>
-      <td>2.2865</td>
-      <td>0.4029</td>
-      <td>0.0092</td>
+      <td>3.0672</td>
+      <td>0.3981</td>
+      <td>0.0122</td>
       <td>19440</td>
-      <td>3196</td>
-      <td>0.301662</td>
-      <td>0.236558</td>
-      <td>0.461779</td>
+      <td>3969</td>
+      <td>0.338961</td>
+      <td>0.247091</td>
+      <td>0.413947</td>
     </tr>
     <tr>
       <th>4</th>
       <td>16</td>
-      <td>1.9065</td>
-      <td>0.4004</td>
-      <td>0.0076</td>
+      <td>1.8550</td>
+      <td>0.4016</td>
+      <td>0.0075</td>
       <td>25920</td>
-      <td>5557</td>
-      <td>0.361002</td>
-      <td>0.251664</td>
-      <td>0.387333</td>
+      <td>5451</td>
+      <td>0.339708</td>
+      <td>0.248276</td>
+      <td>0.412016</td>
     </tr>
     <tr>
       <th>5</th>
       <td>20</td>
-      <td>1.0930</td>
-      <td>0.4022</td>
+      <td>1.1008</td>
+      <td>0.4013</td>
       <td>0.0044</td>
       <td>32400</td>
-      <td>6984</td>
-      <td>0.345001</td>
-      <td>0.251578</td>
-      <td>0.403419</td>
+      <td>6757</td>
+      <td>0.339697</td>
+      <td>0.244445</td>
+      <td>0.415857</td>
     </tr>
     <tr>
       <th>6</th>
@@ -692,16 +686,13 @@ cm.run_repetitions_and_reduction (arvorezinha, 'Y',[2,4,8,12,16,20,24])
     </tr>
   </tbody>
 </table>
-</div>
-
-
-
 
 ```python
-from pysasf import plots
-files = [arvorezinha.output_folder+'/'+'C9E9L20Y24_Y-2-4-8-12-16-20-24.csv',
-         arvorezinha.output_folder+'/'+'C9E9L20Y24_L-2-4-8-12-16-20.csv']
+def output_csv(key, reductions):
+    name = arvorezinha.filename + '_' + key + ''.join('-' + str(n) for n in reductions)
+    return arvorezinha.output_folder + '/' + name + '.csv'
 
+files = [output_csv('Y', reductions_Y), output_csv('L', reductions_L)]
 plots.plot_cm_outputs(files, 'nSamp', 'CV', savefig=False)
 ```
 

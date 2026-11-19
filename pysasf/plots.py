@@ -10,38 +10,42 @@ Created on jul 2024
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
+import os
 
         
-def plot_cm_outputs(list_of_files, x_key, y_key, 
-                    savefig = False, path='../output', fname = None):
+def _source_label(file):
+    '''
+    Source key from an output file name of run_repetitions_and_reduction,
+    e.g. 'C9E9L20Y24_Y-2-4-8.csv' -> 'Y', 'target0_CB-2-5.csv' -> 'CB'.
+    '''
+    name = os.path.splitext(os.path.basename(file))[0]
+    return name.split('-')[0].split('_')[-1]
+
+def plot_cm_outputs(list_of_files, x_key, y_key,
+                    savefig = False, path='../output', fname = None,
+                    labels = None):
     if fname==None:
         filename = 'plot_'+str(x_key)+'_'+str(y_key)
     else:
         filename = fname
-    
-    plt.figure(figsize=(8, 4))  
-    plt.grid()
-    def _plot():
-        for file in list_of_files:
-            df = pd.read_csv(file)
-            x = df.get(x_key)
-            y = df.get(y_key)
-            plt.plot(x, y, "o-")
-            plt.title('CV% plots: sediments')
-            plt.xlabel('Sample size')
-            plt.ylabel('CV%, 50 runs: 95% Confidence Region of P1,P2')
-            plt.grid()
-                  
+    if labels is None:
+        labels = [_source_label(file) for file in list_of_files]
+
+    plt.figure(figsize=(8, 4))
+    for file, label in zip(list_of_files, labels):
+        df = pd.read_csv(file)
+        plt.plot(df.get(x_key), df.get(y_key), "o-", label=label)
+    plt.title('CV% plots: sediments')
+    plt.xlabel('Sample size')
+    plt.ylabel('CV%, 50 runs: 95% Confidence Region of P1,P2')
+    plt.grid(True)
+    plt.legend(title='Reduced source')
+
     if savefig:
-        _plot()
-        plt.grid()
-        plt.savefig(path+'/'+filename+'.png')
+        filepath = os.path.join(path, filename+'.png')
+        plt.savefig(filepath)
         plt.close()
-        print('Plot figure saved in:',path+'/'+filename+'.png')
-    else:
-        _plot()
-        #plt.grid()
-        #plt.show()
+        print('Plot figure saved in:', filepath)
     return None
     
 '''
@@ -53,8 +57,9 @@ points to be plotted.
 '''
 def draw_hull(P, x_col=0, y_col=1, savefig = False, 
               title='Convexhull', path=None, filename='convex_hull',fileformat='png'):
-    if path==None:
+    if savefig and path==None:
         print('Please, set a path to save the convex hull figure.')
+        savefig = False
     
     from scipy.spatial import ConvexHull
     plt.figure(figsize=(4, 4))  
@@ -78,8 +83,9 @@ def draw_hull(P, x_col=0, y_col=1, savefig = False,
         plt.ylim((-0.1,1.0))
     if savefig:
         _plot()
-        plt.savefig(path+'/'+filename+'.'+fileformat)
-        print('Plot figure saved in:',path+'/'+filename+'.'+fileformat)
+        filepath = os.path.join(path, filename+'.'+fileformat)
+        plt.savefig(filepath)
+        print('Plot figure saved in:', filepath)
         plt.close()
     else:
         _plot()
