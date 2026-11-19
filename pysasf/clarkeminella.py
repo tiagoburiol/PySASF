@@ -13,6 +13,7 @@ from IPython.display import clear_output
 from scipy.spatial import ConvexHull
 import concurrent.futures
 import time
+import os
 
 
 #PySASF imports
@@ -33,20 +34,24 @@ def run_repetitions_and_reduction (bd, key, reductions, percents = False,
     df_out_data = []
 
 
-    # apenas para calcular o numero total de Ps (Melhorar isso)
-    prod =1
-    for k in bd.sources:
-        if k!=key:
-            prod = prod*len(bd.df_dict[k])
+    # number of combinations for one sample of 'key' (product of the sizes
+    # of all the other groups, targets 'Y' included)
+    prod = 1
+    for k in bd.df_dict:
+        if k != key:
+            if k == 'Y' and target is not None:
+                prod = prod*np.size(target)  # only the chosen target(s)
+            else:
+                prod = prod*len(bd.df_dict[k])
 
-    #calcula as reduções com base nos percentuais
+    # sample sizes computed from the percentages
     if percents == True:
-        percents_reductions = reductions 
+        percents_reductions = list(reductions)
         ssize = len(bd.df_dict[key])
-        percent = ssize/100
-        reductions = np.round(percent*np.array(reductions))
-        reductions = list(reductions.astype(int))
+        reductions = np.round(ssize/100*np.array(reductions)).astype(int)
+        reductions = list(reductions)
         print ("Number of samples:", key, reductions)
+    labels = percents_reductions if percents == True else reductions
 
     def compute_area(pts):
         hull = ConvexHull(pts)
@@ -54,9 +59,11 @@ def run_repetitions_and_reduction (bd, key, reductions, percents = False,
         return area
 
     # loop over the sample-size reductions
-    for n in reductions:
+    for n, nSamp in zip(reductions, labels):
         points_set = []
         areas = []
+        feas_counts = []   # number of feasible solutions in each repetition
+        feas_means = []    # mean feasible proportions in each repetition
         filename = filename+'-'+str(n)
 
         t1 = time.time()
@@ -70,6 +77,10 @@ def run_repetitions_and_reduction (bd, key, reductions, percents = False,
             _,Pfea = stats.randon_props_subsamples(bd, key, n,
                                                    only_feasebles=True, target=target)
 
+            feas_counts.append(Pfea.shape[0])
+            if Pfea.shape[0]>0:
+                feas_means.append(np.mean(Pfea, axis=0))
+
             if Pfea.shape[0]>=4:
                 Pcr = stats.confidence_region(Pfea[:,0:2], p = 95)
                 points_set.append(Pcr)
@@ -79,26 +90,22 @@ def run_repetitions_and_reduction (bd, key, reductions, percents = False,
              areas = list(executor.map(compute_area, points_set))
 
 
-        # insert data for df_out
-        if percents == True:
-            idx = np.argwhere(reductions == n)[0][0]
-            nSamp = percents_reductions[idx]
+        # insert data for df_out (averages over the repetitions)
+        if len(areas) > 0:
+            CV = np.round(cv(areas),4)
+            Mean = np.round(np.mean(areas),4)
+            Std = np.round(np.std(areas),4)
         else:
-            nSamp = n
-            
-        CV = np.round(cv(areas),4)
-        Mean = np.round(np.mean(areas),4)
-        Std = np.round(np.std(areas),4)
-        Total=prod*n
-        Feas = len(Pfea)
-        df_out_data_n = [nSamp,CV,Mean,Std,Total,Feas]
-        for i in range(nSources):
-            df_out_data_n.append(np.mean(Pfea, axis=0)[i])
-        df_out_data.append(df_out_data_n)
-        bd.cm_df = df_out_data
+            CV = Mean = Std = np.nan
+        Total = prod*n
+        Feas = int(np.round(np.mean(feas_counts)))
+        if len(feas_means) > 0:
+            MeanPs = list(np.mean(feas_means, axis=0))
+        else:
+            MeanPs = [np.nan]*nSources
+        df_out_data.append([nSamp,CV,Mean,Std,Total,Feas] + MeanPs)
 
     # Clean the terminal and print some infos
-    print('Done!')
     clear_output(wait=True)
     fim = time.time()
     print ("Time for all runs:",fim-inicio)
@@ -108,6 +115,7 @@ def run_repetitions_and_reduction (bd, key, reductions, percents = False,
     bd.cm_df = df_out
 
     # Saving file in cvs
-    print ('Saving in', filename+'.csv')
-    df_out.to_csv(bd.output_folder+'/'+filename+'.csv')
+    filepath = os.path.join(bd.output_folder, filename+'.csv')
+    print ('Saving in', filepath)
+    df_out.to_csv(filepath)
     return (df_out)

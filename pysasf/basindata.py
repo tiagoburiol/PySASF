@@ -174,7 +174,7 @@ class BasinData:
             Ps = np.loadtxt(fp)
             self.combs = combs
             self.props = Ps
-            self.filename = str(fc[len(self.output_folder):-10])
+            self.filename = os.path.basename(fc)[:-len('_combs.txt')]
         if fc[-4:]=='gzip' and fp[-4:]=='gzip':
             import pyarrow.parquet as pq
             combs = np.array(pq.read_table(fc))
@@ -185,7 +185,7 @@ class BasinData:
             array_shape = (int(len(Ps)/3),3)
             Ps = Ps.reshape(array_shape)
             self.props = Ps
-            self.filename = str(fc[len(self.output_folder):-11])
+            self.filename = os.path.basename(fc)[:-len('_combs.gzip')]
         self.set_feasebles(Ps) 
         return self.combs, self.props
 
@@ -224,9 +224,11 @@ class BasinData:
             filename=filename+key+str(size)
             idx.append(list(np.arange(size)))
         self.filename = filename
-    
+        #print (idx)
+        
         # Gera todas as combinações possíveis
         combs = list(product(*idx))
+        #combs = np.stack(np.meshgrid(idx[0], idx[1], idx[2], idx[3], indexing='ij'), axis=-1).reshape(-1, 4)
 
         #cria um array vazio para todos os Ps
         Ps = np.empty((len(combs),len(keys)-1)).astype(float)
