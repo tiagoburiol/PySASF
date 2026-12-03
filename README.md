@@ -24,11 +24,13 @@ Install from [PyPI](https://pypi.org/project/PySASF/) by typing the following co
 
     $ pip install PySASF
 
-or download the package from [GitHub](https://github.com/tiagoburiol/PySASF/blob/main/dist/pysasf-0.0.5.tar.gz) 
-and install it using the following command line in the directory where the file was downloaded.
+This also installs the required dependencies ([NumPy](https://numpy.org/), [SciPy](https://scipy.org/), [Matplotlib](https://matplotlib.org/), [Pandas](https://pandas.pydata.org/) and [openpyxl](https://openpyxl.readthedocs.io/), used to read `.xlsx` files). Optional features need extra packages, which can be installed with
 
+    $ pip install "PySASF[extras]"
 
-    $ pip3  install pysasf-0.0.5.tar.gz
+This adds [pyarrow](https://arrow.apache.org/docs/python/), needed to save and load results in the compressed `gzip` format, [IPython](https://ipython.org/), used to refresh progress messages inside Jupyter, and [seaborn](https://seaborn.pydata.org/).
+
+The source and wheel files of each version are also attached to the [GitHub Releases](https://github.com/tiagoburiol/PySASF/releases) page.
 
 
 You can download a Python script for testing from [here](https://github.com/tiagoburiol/PySASF/blob/main/tests/cm.py). You need to download the data file from [here](https://github.com/tiagoburiol/PySASF/blob/main/data/arvorezinha_database.xlsx) and store it in a folder named `data` in the same directory as the script. Then you can run it using the terminal command:
@@ -52,8 +54,6 @@ sys.path.append('/your_path_to/PySASF-main')
 
 Replace `your_path_to` with the path to the directory where PySASF-main was extracted.
 
-
-You will need [NumPy](https://numpy.org/), [Scipy](https://scipy.org/), [MatplotLib](https://matplotlib.org/) and [Pandas](https://pandas.pydata.org/) installed. All dependencies can be satisfied by an [Anaconda](https://anaconda.org/) installation.
 
 ## Example of usage
 
@@ -700,3 +700,30 @@ plots.plot_cm_outputs(files, 'nSamp', 'CV', savefig=False)
     
 ![png](https://github.com/tiagoburiol/PySASF/blob/main/images/output_39_0.png?raw=true)
     
+
+
+## Development
+
+To work on PySASF, clone the repository and install it in editable mode with the test dependencies:
+
+    $ git clone https://github.com/tiagoburiol/PySASF.git
+    $ cd PySASF
+    $ pip install -e ".[test]"
+
+Run the test suite with
+
+    $ pytest
+
+The tests check, among other things, the known results for the Arvorezinha dataset (38880 combinations, 8132 feasible solutions and 7725 points in the 95% confidence region). They run automatically on GitHub for every push to `main` and every pull request.
+
+### Releasing a new version
+
+New versions are published to [PyPI](https://pypi.org/project/PySASF/) automatically by the `Release` workflow when a version tag is pushed:
+
+1. Update `version` in `pyproject.toml` (for example, `0.0.6`) and merge the change into `main`.
+2. Create and push a tag with the same version, prefixed by `v`:
+
+        $ git tag v0.0.6
+        $ git push origin v0.0.6
+
+The workflow runs the tests, checks that the tag matches the version in `pyproject.toml`, builds the package, uploads it to PyPI and creates a GitHub Release with the package files. A version number can only be uploaded to PyPI once, so each release needs a new version.
