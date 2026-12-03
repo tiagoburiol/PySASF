@@ -18,6 +18,23 @@ from pysasf import readers
 from pysasf import stats
 from pysasf import solvers
 
+SOLVER_OPTIONS = ('ols', 'ols0', 'gls', 'opt')
+FEASIBILITY_OPTIONS = (1, 2, 3)
+FILE_FORMATS = ('txt', 'gzip')
+
+
+def _check_option(name, value, valid):
+    if value not in valid:
+        raise ValueError(f"Invalid {name} {value!r}. Valid options are: "
+                         + ", ".join(repr(v) for v in valid) + ".")
+
+
+def _check_same_format(*files):
+    exts = {os.path.splitext(str(f))[1].lstrip('.') for f in files}
+    if len(exts) != 1 or not exts <= set(FILE_FORMATS):
+        raise ValueError("Files must all be '.txt' or all be '.gzip', got: "
+                         + ", ".join(map(str, files)))
+
 
 class BasinData:
     """
@@ -109,28 +126,26 @@ class BasinData:
         return (stats.std(self))
         
     def set_solver_option(self,solver_option):
+        _check_option('solver_option', solver_option, SOLVER_OPTIONS)
         self.solver_option = solver_option
 
-    def get_feasebles(self,Ps, option=1):
+    @staticmethod
+    def _feasible_ids(Ps, option):
+        _check_option('option', option, FEASIBILITY_OPTIONS)
         if option==1:
-            feas = Ps[[np.all(P>0) for P in Ps]]
+            return [np.all(P>0) for P in Ps]
         if option==2:
-            feas = Ps[[np.all(P>0) and np.sum(P)<1 for P in Ps]]
-        if option==3:
-            feas = Ps[[np.all(P>0) and np.sum(P)<=1 for P in Ps]]
-        return feas
+            return [np.all(P>0) and np.sum(P)<1 for P in Ps]
+        return [np.all(P>0) and np.sum(P)<=1 for P in Ps]
+
+    def get_feasebles(self,Ps, option=1):
+        return Ps[self._feasible_ids(Ps, option)]
 
     '''
     Identify feasebles ans store in the 'self.feas' boolean array  
     '''
     def set_feasebles(self, Ps, option=1):
-        if option==1:
-            feas_id = [np.all(P>0) for P in Ps]
-        if option==2:
-            feas_id =[np.all(P>0) and np.sum(P)<1 for P in Ps]
-        if option==3:
-            feas_id = [np.all(P>0) and np.sum(P)<=1 for P in Ps]
-        self.feas = feas_id
+        self.feas = self._feasible_ids(Ps, option)
         
 
 
@@ -149,6 +164,7 @@ class BasinData:
 
     # SAVE FILE ########################################################################
     def _save_array_in_file(self,array,output_folder,filename,fileformat,numberformat):
+        _check_option('format', fileformat, FILE_FORMATS)
         self.set_output_folder(output_folder)
         if fileformat == 'txt':          
             if numberformat =='int':
@@ -169,6 +185,7 @@ class BasinData:
     # LOAD FILES ########################################################################
     def load_combs_and_props_from_files(self,fc,fp):
         print('Loading combs and props files from:', self.output_folder)
+        _check_same_format(fc, fp)
         if fc[-3:]=='txt' and fp[-3:]=='txt':
             combs = np.loadtxt(fc).astype(int)
             Ps = np.loadtxt(fp)
@@ -191,6 +208,7 @@ class BasinData:
 
     def load_feasebles_from_file(self,ff):
         print('Loading feasebles proportion indexes from:', self.output_folder)
+        _check_same_format(ff)
         if ff[-3:]=='txt':
             feas = np.loadtxt(ff)
             self.feas = feas.ravel().astype(bool)
@@ -213,6 +231,7 @@ class BasinData:
    ################################################################################
     def calcule_all_props(self, solve_opt='ols'):
         from itertools import product
+        _check_option('solve_opt', solve_opt, SOLVER_OPTIONS)
         df_dict = self.df_dict
         S_inv = self.S_inv
     
@@ -272,6 +291,7 @@ class BasinData:
     calculate_and_save_all_proportions
     '''
     def calculate_and_save_all_proportions(self, format='txt', key='Y', load=True):
+        _check_option('format', format, FILE_FORMATS)
         if key!='Y':
             data=self.df_dict[key].values.astype(float)
             self.S_inv = np.linalg.inv(np.cov(data.T))
