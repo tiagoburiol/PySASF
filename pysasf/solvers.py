@@ -50,51 +50,46 @@ def solve_ols(y,X):
 
 
 def solve_minimize(y,A):
+    '''
+    Minimize the sum of squared relative errors sum(((y - A P)/y)**2)
+    subject to sum(P) = 1 and 0 <= P <= 1, using SLSQP.
+    Works for any number of sources (columns of A).
+    '''
     from scipy.optimize import minimize
-        
-    #A = np.array([d.T ,e.T, l.T]).T
-    
-    P0 = np.array([0.3, 0.3, 0.3])
-    X0 = -np.log((1./P0)-1.)
-        
-    def f(P):   
-        return sum(((y-np.dot(A,P))/y)**2)
-    
-    def con(P):
-        return P.sum()-1.0
-       
-    cons = ({'type': 'eq', 'fun': con})
-    
-    S = minimize(f, X0, 
-                 method = "SLSQP", 
-                 #options={'fatol': 0.0001},
+
+    n = A.shape[1]
+    P0 = np.full(n, 1.0/n)
+
+    def f(P):
+        return np.sum(((y-np.dot(A,P))/y)**2)
+
+    cons = ({'type': 'eq', 'fun': lambda P: P.sum()-1.0},)
+
+    S = minimize(f, P0,
+                 method = "SLSQP",
+                 bounds = [(0.0, 1.0)]*n,
                  constraints=cons)
-    
-    P = 1.0/(1.0+np.exp(-S.x))
-    return(P)
+    return S.x
 
 def solve_minimize2(y,A):
+    '''
+    Same problem as solve_minimize, solved with the 'trust-constr' method.
+    '''
     from scipy.optimize import minimize, Bounds, LinearConstraint
     #https://docs.scipy.org/doc/scipy/tutorial/optimize.html#constrained-minimization-of-multivariate-scalar-functions-minimize
-        
-    #A =  np.array([d.T ,e.T, l.T]).T
-    P0 = np.array([0.3, 0.3, 0.3])
-    #X0 = -np.log((1./P0)-1.)
-        
-    def f(P):   
-        return sum(((y-np.dot(A,P))/y)**2)
-    
-    lc = LinearConstraint([1,1,1], [1], [1])
-    bnds = Bounds([0,0,0],[1,1,1])
 
-    S = minimize(f, P0, 
-                 method='trust-constr', 
-                 #jac=rosen_der, 
-                 #hess='cs',
+    n = A.shape[1]
+    P0 = np.full(n, 1.0/n)
+
+    def f(P):
+        return np.sum(((y-np.dot(A,P))/y)**2)
+
+    lc = LinearConstraint(np.ones((1,n)), [1], [1])
+    bnds = Bounds(np.zeros(n), np.ones(n))
+
+    S = minimize(f, P0,
+                 method='trust-constr',
                  constraints=lc,
                  options={'verbose': 0},
                  bounds=bnds)
-    
-    #P = 1.0/(1.0+np.exp(-S.x))
-    P = S.x
-    return(P)
+    return S.x
