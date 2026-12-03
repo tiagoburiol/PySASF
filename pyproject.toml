@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -16,19 +16,25 @@ maintainers = [
 ]
 description = "A Python package for Source Apportionment with Sediment Fingerprinting."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.8"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT No Attribution License (MIT-0)",
     "Operating System :: OS Independent",
 ]
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "matplotlib",
+    "openpyxl",
+]
 
-[dependencies]
-dependencies = ["numpy", "pandas", "scipy", "matplotlib"]
-
-[optional-dependencies]
-optional-dependencies = ["seaborn","pyarrow"]
+[project.optional-dependencies]
+extras = ["seaborn", "pyarrow", "ipython"]
+test = ["pytest", "pyarrow"]
 
 [project.urls]
 Homepage = "https://github.com/tiagoburiol/PySASF"
-Issues = "https://github.com/pypa/pysasf/issues"
+Issues = "https://github.com/tiagoburiol/PySASF/issues"
