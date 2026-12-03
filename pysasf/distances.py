@@ -20,11 +20,11 @@ def mahalanobis_dist(P_arr, P0):
     return np.array(dist)
 
 def euclidean_dist(P_arr, P0):
-    dist = []
-    for P in P_arr.T:
-       d = distance.euclidean(P, P0)
-       dist.append(d)
-    return np.array(dist)
+    '''
+    Euclidean distance from each point (row) of P_arr to P0.
+    '''
+    P_arr = np.asarray(P_arr, dtype=float)
+    return np.linalg.norm(P_arr - np.asarray(P0, dtype=float), axis=1)
 '''
 # Same result of mahalanobis from scipy
 def mahalanobis0_dist(P_arr, Pm):
