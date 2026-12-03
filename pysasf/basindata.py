@@ -11,9 +11,9 @@ import numpy as np
 import time
 import os
 
-from IPython.display import clear_output
 
 # PySASF imports
+from pysasf.utils import clear_output
 from pysasf import readers
 from pysasf import stats
 from pysasf import solvers

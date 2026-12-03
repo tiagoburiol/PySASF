@@ -10,6 +10,12 @@ Created on jul 2024
 import pandas as pd
 import numpy as np
 
+try:
+    from IPython.display import clear_output
+except ImportError:  # IPython is optional: outside Jupyter there is nothing to clear
+    def clear_output(wait=False):
+        return None
+
 
 
 

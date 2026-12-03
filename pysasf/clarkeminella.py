@@ -9,7 +9,6 @@ Created on jul 2024
 
 import pandas as pd
 import numpy as np
-from IPython.display import clear_output
 from scipy.spatial import ConvexHull
 import concurrent.futures
 import time
@@ -17,6 +16,7 @@ import os
 
 
 #PySASF imports
+from pysasf.utils import clear_output
 from pysasf import solvers
 from pysasf import stats
 
