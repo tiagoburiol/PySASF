@@ -49,52 +49,88 @@ def solve_ols(y,X):
     return (P)
 
 
+# BATCH SOLVERS ##################################################################
+# Vectorized versions of the solvers above. They solve many systems at once:
+# Y has shape (N, m) and X has shape (N, m, n), where N is the number of
+# systems, m the number of tracers and n the number of sources. They return an
+# (N, n) array whose row k is the solution for (Y[k], X[k]).
+
+def _solve_with_sum_constraint(A, b):
+    '''
+    Solve min P^T A P - 2 b^T P subject to sum(P) = 1 for a batch of systems
+    (A: (N, n, n), b: (N, n)), using the bordered (Lagrange multiplier) matrix.
+    '''
+    N, n, _ = A.shape
+    M = np.ones((N, n+1, n+1))
+    M[:, :n, :n] = A
+    M[:, n, n] = 0.0
+    rhs = np.ones((N, n+1))
+    rhs[:, :n] = b
+    return np.linalg.solve(M, rhs[..., None])[:, :n, 0]
+
+def solve_ols_cm_batch(Y, X):
+    '''Batch version of solve_ols_cm.'''
+    Xn = X / Y[:, :, None]
+    A = np.einsum('kmi,kmj->kij', Xn, Xn)
+    b = Xn.sum(axis=1)
+    return _solve_with_sum_constraint(A, b)
+
+def solve_ols_batch(Y, X):
+    '''Batch version of solve_ols.'''
+    Xn = X / Y[:, :, None]
+    A = np.einsum('kmi,kmj->kij', Xn, Xn)
+    b = Xn.sum(axis=1)
+    return np.linalg.solve(A, b[..., None])[..., 0]
+
+def solve_gls_batch(Y, X, S_inv):
+    '''Batch version of solve_gls_4x4.'''
+    SX = np.einsum('ab,kbj->kaj', S_inv, X)
+    A = np.einsum('kai,kaj->kij', X, SX)
+    b = np.einsum('kai,ka->ki', SX, Y)
+    return _solve_with_sum_constraint(A, b)
+
+
 def solve_minimize(y,A):
+    '''
+    Minimize the sum of squared relative errors sum(((y - A P)/y)**2)
+    subject to sum(P) = 1 and 0 <= P <= 1, using SLSQP.
+    Works for any number of sources (columns of A).
+    '''
     from scipy.optimize import minimize
-        
-    #A = np.array([d.T ,e.T, l.T]).T
-    
-    P0 = np.array([0.3, 0.3, 0.3])
-    X0 = -np.log((1./P0)-1.)
-        
-    def f(P):   
-        return sum(((y-np.dot(A,P))/y)**2)
-    
-    def con(P):
-        return P.sum()-1.0
-       
-    cons = ({'type': 'eq', 'fun': con})
-    
-    S = minimize(f, X0, 
-                 method = "SLSQP", 
-                 #options={'fatol': 0.0001},
+
+    n = A.shape[1]
+    P0 = np.full(n, 1.0/n)
+
+    def f(P):
+        return np.sum(((y-np.dot(A,P))/y)**2)
+
+    cons = ({'type': 'eq', 'fun': lambda P: P.sum()-1.0},)
+
+    S = minimize(f, P0,
+                 method = "SLSQP",
+                 bounds = [(0.0, 1.0)]*n,
                  constraints=cons)
-    
-    P = 1.0/(1.0+np.exp(-S.x))
-    return(P)
+    return S.x
 
 def solve_minimize2(y,A):
+    '''
+    Same problem as solve_minimize, solved with the 'trust-constr' method.
+    '''
     from scipy.optimize import minimize, Bounds, LinearConstraint
     #https://docs.scipy.org/doc/scipy/tutorial/optimize.html#constrained-minimization-of-multivariate-scalar-functions-minimize
-        
-    #A =  np.array([d.T ,e.T, l.T]).T
-    P0 = np.array([0.3, 0.3, 0.3])
-    #X0 = -np.log((1./P0)-1.)
-        
-    def f(P):   
-        return sum(((y-np.dot(A,P))/y)**2)
-    
-    lc = LinearConstraint([1,1,1], [1], [1])
-    bnds = Bounds([0,0,0],[1,1,1])
 
-    S = minimize(f, P0, 
-                 method='trust-constr', 
-                 #jac=rosen_der, 
-                 #hess='cs',
+    n = A.shape[1]
+    P0 = np.full(n, 1.0/n)
+
+    def f(P):
+        return np.sum(((y-np.dot(A,P))/y)**2)
+
+    lc = LinearConstraint(np.ones((1,n)), [1], [1])
+    bnds = Bounds(np.zeros(n), np.ones(n))
+
+    S = minimize(f, P0,
+                 method='trust-constr',
                  constraints=lc,
                  options={'verbose': 0},
                  bounds=bnds)
-    
-    #P = 1.0/(1.0+np.exp(-S.x))
-    P = S.x
-    return(P)
+    return S.x

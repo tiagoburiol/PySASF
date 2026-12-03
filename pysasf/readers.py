@@ -7,14 +7,15 @@ Created on jul 2024
 @coworker: buligonl; josue@sehnem.com
 """
 
+import os
+
 import pandas as pd
 
 def read_datafile(filename):
-    if str(filename[-4:])=='xlsx':
-        df = pd.read_excel(filename)
-    
-    if str(filename[-3:])=='csv':
-        df = pd.read_csv(filename)
- 
-    
-    return df
+    ext = os.path.splitext(str(filename))[1].lower()
+    if ext == '.xlsx':
+        return pd.read_excel(filename)
+    if ext == '.csv':
+        return pd.read_csv(filename)
+    raise ValueError(f"Unsupported data file {filename!r}: "
+                     "expected a '.xlsx' or '.csv' file.")

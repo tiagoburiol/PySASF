@@ -85,7 +85,8 @@ def confidence_region(P, p = 95, space_dist='mahalanobis'):
     elif space_dist=='mahalanobis2d':
         dist = distances.mahalanobis2d_dist(P, P0)
     else:
-        print('The confidence region space distance',space_dist,'not avaliable')
+        raise ValueError(f"Invalid space_dist {space_dist!r}. Valid options "
+                         "are: 'mahalanobis', 'mahalanobis2d'.")
 
     
     sorted_idx = np.argsort(dist)
