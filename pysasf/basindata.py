@@ -177,13 +177,13 @@ class BasinData:
             self.filename = os.path.basename(fc)[:-len('_combs.txt')]
         if fc[-4:]=='gzip' and fp[-4:]=='gzip':
             import pyarrow.parquet as pq
-            combs = np.array(pq.read_table(fc))
-            array_shape = (int(len(combs)/4),4)
-            combs = combs.reshape(array_shape)
+            # gzip files store the arrays flattened: one column per group
+            # (sources + 'Y') for combs and one column per source for props
+            combs = np.array(pq.read_table(fc)).astype(int)
+            combs = combs.reshape(-1, len(self.df_dict))
             self.combs = combs
             Ps = np.array(pq.read_table(fp))
-            array_shape = (int(len(Ps)/3),3)
-            Ps = Ps.reshape(array_shape)
+            Ps = Ps.reshape(-1, len(self.sources))
             self.props = Ps
             self.filename = os.path.basename(fc)[:-len('_combs.gzip')]
         self.set_feasebles(Ps) 
