@@ -28,3 +28,12 @@ def test_mahalanobis_dist_matches_scipy():
     S_inv = np.linalg.inv(np.cov(P.T))
     expected = [distance.mahalanobis(p, P0, S_inv) for p in P]
     np.testing.assert_allclose(distances.mahalanobis_dist(P, P0), expected)
+
+
+def test_mahalanobis2d_dist_is_squared_distance_of_first_two_columns():
+    rng = np.random.default_rng(3)
+    P = rng.random((40, 3))
+    P0 = P.mean(axis=0)
+    S_inv = np.linalg.inv(np.cov(P[:, :2].T))
+    expected = [distance.mahalanobis(p[:2], P0[:2], S_inv) ** 2 for p in P]
+    np.testing.assert_allclose(distances.mahalanobis2d_dist(P, P0), expected)

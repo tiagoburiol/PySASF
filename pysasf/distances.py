@@ -8,16 +8,17 @@ Created on jul 2024
 """
 
 import numpy as np
-from scipy.spatial import distance
 
 
 def mahalanobis_dist(P_arr, P0):
+    '''
+    Mahalanobis distance from each point (row) of P_arr to P0, using the
+    covariance of P_arr. Same result as scipy.spatial.distance.mahalanobis.
+    '''
+    P_arr = np.asarray(P_arr, dtype=float)
     S_inv = np.linalg.inv(np.cov(P_arr.T))
-    dist = []
-    for P in P_arr:
-        d = distance.mahalanobis(P, P0, S_inv)       
-        dist.append(d)
-    return np.array(dist)
+    v = P_arr - np.asarray(P0, dtype=float)
+    return np.sqrt(np.einsum('ki,ij,kj->k', v, S_inv, v))
 
 def euclidean_dist(P_arr, P0):
     '''
@@ -42,26 +43,11 @@ def mahalanobis0_dist(P_arr, Pm):
 '''
 
 def mahalanobis2d_dist(P_arr, P0):
-    P_arr = P_arr[:,0:2].T
-    vect = np.array([P_arr[0]-P0[0], P_arr[1]-P0[1]]) 
-    S = np.cov(P_arr)
-    dist = []
-    for v in vect.T:
-        d = np.dot(np.dot(v.T, np.linalg.inv(S)), v)
-        dist.append(d)
-    # distâncias
-    dist = np.array(dist)
-    return dist
-
-
-
-
-
-
-
-
-
-
-
-
-
+    '''
+    Squared Mahalanobis distance from each point to P0, using only the first
+    two coordinates of the points.
+    '''
+    P_arr = np.asarray(P_arr, dtype=float)[:, 0:2]
+    S_inv = np.linalg.inv(np.cov(P_arr.T))
+    v = P_arr - np.asarray(P0, dtype=float)[0:2]
+    return np.einsum('ki,ij,kj->k', v, S_inv, v)
