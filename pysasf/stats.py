@@ -114,3 +114,38 @@ Get a randon props subset
 def random_props_subset(arr,n):
     substet = arr[np.random.choice(len(arr), n, replace=False)]
     return substet
+
+
+# RANGE (BRACKET) TEST ##########################################################
+# A mixture with P >= 0 and sum(P) = 1 is a weighted average of the source
+# values, so a target value outside the range of the sources cannot be
+# reproduced by any combination of source samples.
+
+def tracer_envelope(bd, criterion='minmax'):
+    '''
+    Feasible range of each tracer given the sources of a BasinData object.
+
+    criterion: 'minmax' uses the smallest and largest value over all source
+    samples; 'means' uses the smallest and largest source mean (stricter).
+    Returns a DataFrame with rows 'low' and 'high', one column per tracer.
+    '''
+    src = [bd.df_dict[s] for s in bd.sources]
+    if criterion == 'minmax':
+        allsrc = pd.concat(src)
+        low, high = allsrc.min(), allsrc.max()
+    elif criterion == 'means':
+        means = pd.DataFrame([d.mean() for d in src])
+        low, high = means.min(), means.max()
+    else:
+        raise ValueError("criterion must be 'minmax' or 'means'")
+    return pd.DataFrame({'low': low, 'high': high}).T
+
+
+def inside_envelope(bd, criterion='minmax', key='Y'):
+    '''
+    Boolean DataFrame (samples of 'key' x tracers): True where the value lies
+    inside the envelope returned by tracer_envelope(bd, criterion).
+    '''
+    env = tracer_envelope(bd, criterion)
+    Y = bd.df_dict[key]
+    return (Y >= env.loc['low']) & (Y <= env.loc['high'])

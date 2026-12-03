@@ -1,0 +1,15 @@
+# Resultados gerados pelos notebooks
+output/
+
+# Pacotes compilados
+dist/
+build/
+*.egg-info/
+
+# Caches do Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+.virtual_documents/
