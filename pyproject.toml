@@ -7,7 +7,7 @@ packages = ["pysasf"]
 
 [project]
 name = "PySASF"
-version = "0.0.5"
+version = "0.0.6"
 authors = [
   { name="Tiago M Buriol", email="tiagoburiol@gmail.com" },
 ]
