@@ -132,11 +132,13 @@ class BasinData:
     @staticmethod
     def _feasible_ids(Ps, option):
         _check_option('option', option, FEASIBILITY_OPTIONS)
+        Ps = np.asarray(Ps)
+        positive = np.all(Ps>0, axis=1)
         if option==1:
-            return [np.all(P>0) for P in Ps]
+            return positive
         if option==2:
-            return [np.all(P>0) and np.sum(P)<1 for P in Ps]
-        return [np.all(P>0) and np.sum(P)<=1 for P in Ps]
+            return positive & (Ps.sum(axis=1)<1)
+        return positive & (Ps.sum(axis=1)<=1)
 
     def get_feasebles(self,Ps, option=1):
         return Ps[self._feasible_ids(Ps, option)]
@@ -229,57 +231,60 @@ class BasinData:
 
     
    ################################################################################
-    def calcule_all_props(self, solve_opt='ols'):
-        from itertools import product
+    def calcule_all_props(self, solve_opt='ols', chunk_size=100_000):
+        '''
+        Calculate the proportions for all combinations of samples (one sample
+        of each source and one target sample).
+
+        Returns the combinations as an (N, n_sources+1) int array of sample
+        indexes (the last column is the target 'Y') and the proportions as an
+        (N, n_sources) array. The 'ols', 'ols0' and 'gls' options are solved
+        in vectorized batches of 'chunk_size' combinations; 'opt' solves one
+        optimization problem per combination.
+        '''
         _check_option('solve_opt', solve_opt, SOLVER_OPTIONS)
         df_dict = self.df_dict
         S_inv = self.S_inv
-    
-        filename = ''
-        idx = []
-        keys = list(df_dict.keys())
-        for key in keys:
-            size = len(df_dict[key])
-            filename=filename+key+str(size)
-            idx.append(list(np.arange(size)))
-        self.filename = filename
-        #print (idx)
-        
-        # Gera todas as combinações possíveis
-        combs = list(product(*idx))
-        #combs = np.stack(np.meshgrid(idx[0], idx[1], idx[2], idx[3], indexing='ij'), axis=-1).reshape(-1, 4)
 
-        #cria um array vazio para todos os Ps
-        Ps = np.empty((len(combs),len(keys)-1)).astype(float)
+        keys = list(df_dict.keys())
+        sizes = [len(df_dict[key]) for key in keys]
+        self.filename = ''.join(key+str(size) for key, size in zip(keys, sizes))
+
+        # All possible combinations of sample indexes, in the same order as
+        # itertools.product (the last group, 'Y', varies fastest)
+        combs = np.indices(sizes).reshape(len(keys), -1).T
+
+        # Data of each group as float arrays
+        sources_data = [df_dict[key].values.astype(float) for key in keys[:-1]]
+        y_data = df_dict['Y'].values.astype(float)
+
+        Ps = np.empty((len(combs), len(keys)-1))
 
         t1 = time.time()
-        for k, comb in enumerate(combs):
+        for start in range(0, len(combs), chunk_size):
             t2 = time.time()
             if t2-t1>0.5:
                 clear_output(wait=True)
-                percent = np.round(100*k/len(combs),2)
-                print('Calculating proportion:', k, 'of', len(combs),
+                percent = np.round(100*start/len(combs),2)
+                print('Calculating proportion:', start, 'of', len(combs),
                       '(', percent ,'%)', end='\r', flush=True)
                 t1=t2
 
-            X = []
-            for i in range(len(comb)-1):
-                key = keys[i]
-                pos = comb[i]
-                data = df_dict[key].values[pos]
-                X.append(data.astype(float)) 
-            y = df_dict['Y'].values[comb[-1]].astype(float)
-            X = np.array(X).T
+            c = combs[start:start+chunk_size]
+            # X[k] is the (tracers x sources) matrix of combination k
+            X = np.stack([data[c[:, i]] for i, data in enumerate(sources_data)],
+                         axis=-1)
+            Y = y_data[c[:, -1]]
             #SOLVE
-            if solve_opt == 'ols0':
-                P = solvers.solve_ols(y,X)
-            if solve_opt == 'gls':
-                P = solvers.solve_gls_4x4(y,X,S_inv)
             if solve_opt == 'ols':
-                P = solvers.solve_ols_cm(y,X)
-            if solve_opt == 'opt':
-                P = solvers.solve_minimize(y,X)
-            Ps[k] = P
+                P = solvers.solve_ols_cm_batch(Y, X)
+            elif solve_opt == 'ols0':
+                P = solvers.solve_ols_batch(Y, X)
+            elif solve_opt == 'gls':
+                P = solvers.solve_gls_batch(Y, X, S_inv)
+            else:  # 'opt'
+                P = np.array([solvers.solve_minimize(y, x) for y, x in zip(Y, X)])
+            Ps[start:start+len(c)] = P
         self.set_feasebles(Ps)
         clear_output(wait=True)
         return combs, Ps

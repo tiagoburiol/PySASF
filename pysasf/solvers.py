@@ -49,6 +49,47 @@ def solve_ols(y,X):
     return (P)
 
 
+# BATCH SOLVERS ##################################################################
+# Vectorized versions of the solvers above. They solve many systems at once:
+# Y has shape (N, m) and X has shape (N, m, n), where N is the number of
+# systems, m the number of tracers and n the number of sources. They return an
+# (N, n) array whose row k is the solution for (Y[k], X[k]).
+
+def _solve_with_sum_constraint(A, b):
+    '''
+    Solve min P^T A P - 2 b^T P subject to sum(P) = 1 for a batch of systems
+    (A: (N, n, n), b: (N, n)), using the bordered (Lagrange multiplier) matrix.
+    '''
+    N, n, _ = A.shape
+    M = np.ones((N, n+1, n+1))
+    M[:, :n, :n] = A
+    M[:, n, n] = 0.0
+    rhs = np.ones((N, n+1))
+    rhs[:, :n] = b
+    return np.linalg.solve(M, rhs[..., None])[:, :n, 0]
+
+def solve_ols_cm_batch(Y, X):
+    '''Batch version of solve_ols_cm.'''
+    Xn = X / Y[:, :, None]
+    A = np.einsum('kmi,kmj->kij', Xn, Xn)
+    b = Xn.sum(axis=1)
+    return _solve_with_sum_constraint(A, b)
+
+def solve_ols_batch(Y, X):
+    '''Batch version of solve_ols.'''
+    Xn = X / Y[:, :, None]
+    A = np.einsum('kmi,kmj->kij', Xn, Xn)
+    b = Xn.sum(axis=1)
+    return np.linalg.solve(A, b[..., None])[..., 0]
+
+def solve_gls_batch(Y, X, S_inv):
+    '''Batch version of solve_gls_4x4.'''
+    SX = np.einsum('ab,kbj->kaj', S_inv, X)
+    A = np.einsum('kai,kaj->kij', X, SX)
+    b = np.einsum('kai,ka->ki', SX, Y)
+    return _solve_with_sum_constraint(A, b)
+
+
 def solve_minimize(y,A):
     '''
     Minimize the sum of squared relative errors sum(((y - A P)/y)**2)
