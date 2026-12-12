@@ -134,7 +134,11 @@ def _show_or_save(fig, savefig, path, filename, fileformat):
         plt.show()
 
 
-def plot_tracer_ranges(bd, key='Y', criterion='minmax', ncols=4, log_tracers=(),
+def _crit_label(criterion, k):
+    return f'mean ± {k:g} sd' if criterion == 'mean_sd' else criterion
+
+
+def plot_tracer_ranges(bd, key='Y', criterion='minmax', k=1.0, ncols=4, log_tracers=(),
                        savefig=False, path='../output', filename='tracer_ranges',
                        fileformat='png'):
     '''
@@ -142,15 +146,16 @@ def plot_tracer_ranges(bd, key='Y', criterion='minmax', ncols=4, log_tracers=(),
     min-max range (bar) and its mean (tick). The last row shows the samples
     of 'key', filled if inside the envelope and crossed if outside. The grey
     band is the envelope for 'criterion' and the dashed lines are the source
-    means. log_tracers: tracers drawn on a log axis.
+    means. k: number of standard deviations for criterion='mean_sd'.
+    log_tracers: tracers drawn on a log axis.
     '''
     tracers = bd.tracers
     nrows = int(np.ceil(len(tracers) / ncols))
     fig, axes = plt.subplots(nrows, ncols, figsize=(3.6*ncols, 2.6*nrows))
     axes = np.atleast_1d(axes).ravel()
-    env = stats.tracer_envelope(bd, criterion)
+    env = stats.tracer_envelope(bd, criterion, k)
     env_means = stats.tracer_envelope(bd, 'means')
-    ok = stats.inside_envelope(bd, criterion, key)
+    ok = stats.inside_envelope(bd, criterion, key, k)
     rows = bd.sources + [key]
     rng = np.random.default_rng(0)  # vertical jitter only, deterministic
 
@@ -187,7 +192,7 @@ def plot_tracer_ranges(bd, key='Y', criterion='minmax', ncols=4, log_tracers=(),
 
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    handles = [Patch(color=_BAND, label=f'envelope ({criterion})'),
+    handles = [Patch(color=_BAND, label=f'envelope ({_crit_label(criterion, k)})'),
                Line2D([], [], color=_INK_2, ls='--', lw=0.8, label='source means'),
                Line2D([], [], color=_INK, marker='o', ls='', label=f'{key} inside'),
                Line2D([], [], color=_INK, marker='x', ls='', label=f'{key} outside')]
@@ -198,15 +203,16 @@ def plot_tracer_ranges(bd, key='Y', criterion='minmax', ncols=4, log_tracers=(),
     return None
 
 
-def plot_bracket_heatmap(bd, key='Y', criterion='minmax',
+def plot_bracket_heatmap(bd, key='Y', criterion='minmax', k=1.0,
                          savefig=False, path='../output', filename='bracket_heatmap',
                          fileformat='png'):
     '''
     Range test read by sample: one row per sample of 'key', one column per
     tracer. Blue cells are inside the envelope, crosses are outside.
+    k: number of standard deviations for criterion='mean_sd'.
     '''
     from matplotlib.colors import ListedColormap
-    ok = stats.inside_envelope(bd, criterion, key)
+    ok = stats.inside_envelope(bd, criterion, key, k)
     fig, ax = plt.subplots(figsize=(0.6*len(bd.tracers) + 2, 0.22*len(ok) + 1))
     ax.imshow(ok.values, cmap=ListedColormap(['#ffffff', '#9dc8f7']),
               vmin=0, vmax=1, aspect='auto')
@@ -221,10 +227,165 @@ def plot_bracket_heatmap(bd, key='Y', criterion='minmax',
     ax.set_yticks(np.arange(-.5, len(ok)), minor=True)
     ax.grid(which='minor', color='#d0d0d0', lw=0.5)
     ax.tick_params(which='minor', length=0)
-    ax.set_title(f'Range test ({criterion}): blue = inside, × = outside',
+    ax.set_title(f'Range test ({_crit_label(criterion, k)}): blue = inside, × = outside',
                  fontsize=10, loc='left')
     for sp in ax.spines.values():
         sp.set_visible(False)
     fig.tight_layout()
+    _show_or_save(fig, savefig, path, filename, fileformat)
+    return None
+
+
+def _pct_heatmap(df, key, title, cbar_label, savefig, path, filename, fileformat):
+    '''Heatmap of a samples x tracers table of percentages (0-100).'''
+    from matplotlib.colors import LinearSegmentedColormap
+    cmap = LinearSegmentedColormap.from_list('pct', ['#ffffff', '#257de0'])
+    tracers = list(df.columns)
+    fig, ax = plt.subplots(figsize=(0.75*len(tracers) + 2.4, 0.24*len(df) + 1.2))
+    im = ax.imshow(df.values, cmap=cmap, vmin=0, vmax=100, aspect='auto')
+    for i, j in np.ndindex(df.shape):
+        v = df.values[i, j]
+        if v == 0:
+            ax.text(j, i, '×', ha='center', va='center', fontsize=10, color=_INK)
+        else:
+            ax.text(j, i, '<1' if v < 1 else f'{v:.0f}', ha='center', va='center',
+                    fontsize=7, color='white' if v > 60 else _INK)
+    ax.set_xticks(range(len(tracers)))
+    ax.set_xticklabels([f'{t}\n{df[t].mean():.0f}%' for t in tracers], fontsize=9)
+    ax.xaxis.tick_top()
+    ax.set_yticks(range(len(df)))
+    ax.set_yticklabels([f'{key}{i}' for i in df.index], fontsize=8)
+    ax.set_xticks(np.arange(-.5, len(tracers)), minor=True)
+    ax.set_yticks(np.arange(-.5, len(df)), minor=True)
+    ax.grid(which='minor', color='#d0d0d0', lw=0.5)
+    ax.tick_params(which='both', length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.03)
+    cb.set_label(cbar_label, fontsize=8)
+    cb.outline.set_visible(False)
+    ax.set_title(title, fontsize=10, loc='left', pad=28)
+    fig.tight_layout()
+    _show_or_save(fig, savefig, path, filename, fileformat)
+
+
+def plot_bracket_index(bd, key='Y', savefig=False, path='../output',
+                       filename='bracket_index', fileformat='png'):
+    '''
+    Probabilistic range test (stats.bracket_index): one row per sample of
+    'key', one column per tracer. Each cell is the percentage of source
+    combinations whose range contains the target value; darker is higher.
+    Cells at 0 % (outside the min-max envelope) are marked with a cross.
+    Column labels show the mean index of each tracer.
+    '''
+    _pct_heatmap(stats.bracket_index(bd, key), key,
+                 'Bracket index (column label: mean per tracer)',
+                 '% of source combinations containing the target',
+                 savefig, path, filename, fileformat)
+    return None
+
+
+def plot_ci_heatmap(bd, key='Y', ci=None, savefig=False, path='../output',
+                    filename='ci_heatmap', fileformat='png', **kwargs):
+    '''
+    Consistency index (stats.consistency_index) per sample of 'key' (rows)
+    and tracer (columns). ci: a table already computed; otherwise it is
+    computed with **kwargs (method, n_iter, variability, seed).
+    '''
+    ci = stats.consistency_index(bd, key, **kwargs) if ci is None else ci
+    _pct_heatmap(ci, key, 'Consistency index, CI (column label: mean per tracer)',
+                 'CI (%)', savefig, path, filename, fileformat)
+    return None
+
+
+_SQ3 = np.sqrt(3) / 2
+
+
+def _ternary_xy(P):
+    '''Proportions (n x 3) to 2-D points; vertices: source 1 (0, 0),
+    source 2 (1, 0), source 3 (0.5, sqrt(3)/2).'''
+    P = np.atleast_2d(P)
+    return P[:, 1] + P[:, 2] / 2, P[:, 2] * _SQ3
+
+
+def plot_ternary_ci(bd, target=0, key='Y', tracers=None, ncols=4, max_points=1500,
+                    savefig=False, path='../output', filename='ternary_ci',
+                    fileformat='png', **kwargs):
+    '''
+    Ternary diagram per tracer (three sources only) with the solution cloud
+    of stats.individual_tracer_analysis for one sample of 'key'. Blue points
+    are solutions inside the triangle (all P between 0 and 1), grey points
+    are outside. The dark line is where the tracer equation holds with the
+    source means; the cross is the centroid used by the CI. The title gives
+    the tracer's CI, the same value as stats.consistency_index gives for
+    this sample with the same arguments. **kwargs go to
+    individual_tracer_analysis (method, n_iter, variability, seed).
+    '''
+    if len(bd.sources) != 3:
+        raise ValueError('the ternary diagram needs exactly three sources')
+    # same seed as stats.consistency_index uses for this sample
+    kwargs['seed'] = kwargs.get('seed', 0) + target
+    sol = stats.individual_tracer_analysis(bd, target, key, **kwargs)
+    tracers = bd.tracers if tracers is None else list(tracers)
+    mean, _, _ = stats._source_stats(bd)
+    y = bd.df_dict[key][bd.tracers].astype(float).values[target]
+    nrows = int(np.ceil(len(tracers) / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.3*ncols, 3.2*nrows))
+    axes = np.atleast_1d(axes).ravel()
+    rng = np.random.default_rng(0)
+    tri = np.array([[0, 0], [1, 0], [0.5, _SQ3], [0, 0]])
+    for ax, tr in zip(axes, tracers):
+        W = sol[tr]
+        W = W[~np.isnan(W).any(axis=1)]
+        ci = stats.ci_from_solutions(sol[tr])
+        if len(W) > max_points:
+            W = W[rng.choice(len(W), max_points, replace=False)]
+        inside = np.all((W >= 0) & (W <= 1), axis=1)
+        x, yy = _ternary_xy(W)
+        ax.scatter(x[~inside], yy[~inside], s=3, color='#c8c8c8', lw=0, zorder=1)
+        ax.scatter(x[inside], yy[inside], s=3, color='#257de0', alpha=0.5, lw=0, zorder=2)
+        ax.plot(tri[:, 0], tri[:, 1], color=_INK, lw=1, zorder=3)
+        # tracer line with the source means: sum_j P_j m_j = y, sum_j P_j = 1
+        j = bd.tracers.index(tr)
+        m = mean[:, j]
+        p1 = np.linspace(-0.5, 1.5, 400)
+        if abs(m[2] - m[1]) > 1e-12:
+            p3 = (y[j] - m[1] - p1 * (m[0] - m[1])) / (m[2] - m[1])
+            L = np.column_stack([p1, 1 - p1 - p3, p3])
+            lx, ly = _ternary_xy(L)
+            ax.plot(lx, ly, color=_INK, lw=1.2, zorder=4)
+        win = W[np.all((W > -0.1) & (W < 1.1), axis=1)]
+        if len(win):
+            cx, cy = _ternary_xy(win.mean(axis=0))
+            ax.scatter(cx, cy, marker='x', s=50, color='#f47230', lw=2, zorder=5)
+        for (vx, vy), s, ha, va in zip(tri[:3], bd.sources, ['right', 'left', 'center'],
+                                       ['top', 'top', 'bottom']):
+            ax.text(vx, vy + (0.03 if va == 'bottom' else -0.03), s, ha=ha, va=va,
+                    fontsize=9, color=_INK)
+        ax.set_xlim(-0.35, 1.35)
+        ax.set_ylim(-0.3, _SQ3 + 0.3)
+        in_view = (x > -0.35) & (x < 1.35) & (yy > -0.3) & (yy < _SQ3 + 0.3)
+        if in_view.mean() < 0.02:
+            ax.text(0.5, _SQ3 / 3, 'solutions far\noutside the triangle', ha='center',
+                    va='center', fontsize=8, color=_INK_2)
+        ax.set_aspect('equal')
+        ax.axis('off')
+        ax.set_title(f'{tr}   CI = {ci:.0f}%', fontsize=10, color=_INK, loc='left')
+    for ax in axes[len(tracers):]:
+        ax.axis('off')
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], color='#257de0', marker='o', ls='', ms=4, label='solution inside'),
+               Line2D([], [], color='#c8c8c8', marker='o', ls='', ms=4, label='solution outside'),
+               Line2D([], [], color=_INK, lw=1.2, label='tracer equation (means)'),
+               Line2D([], [], color='#f47230', marker='x', ls='', ms=7, mew=2, label='centroid')]
+    fig.suptitle(f'Individual tracer analysis, {key}{target}', fontsize=11, x=0.01, ha='left')
+    if len(axes) > len(tracers):
+        fig.tight_layout()
+        fig.legend(handles=handles, loc='lower right', frameon=False, fontsize=9,
+                   bbox_to_anchor=(0.98, 0.08))
+    else:
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+        fig.legend(handles=handles, loc='lower center', frameon=False, fontsize=9,
+                   ncol=4, bbox_to_anchor=(0.5, 0))
     _show_or_save(fig, savefig, path, filename, fileformat)
     return None

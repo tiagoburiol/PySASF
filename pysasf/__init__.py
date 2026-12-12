@@ -1,8 +1,10 @@
 __all__ = ["basindata", 
            "clarkeminella", 
+           "coda",
            "distances", 
            "plots",
            "readers",
            "solvers",
            "stats",
-           "utils"]
+           "utils",
+           "virtual"]
